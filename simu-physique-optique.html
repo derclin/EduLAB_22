@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>EduLAB – Labo 3D (Torsion Avancé - Dynamic Objects)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root{
+      --bg:#0e0e0e; --bg2:#1a1a1a; --bg3:#242424;
+      --accent:#00f2fe; --accent2:#4facfe;
+      --text:#f1f1f1; --text2:#bbb; --radius:12px;
+      --transition:.25s cubic-bezier(.25,.8,.25,1);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif;color:var(--text);}
+    html,body{height:100%;background:var(--bg);overflow:hidden;}
+    .top-bar{height:60px;background:var(--bg2);border-bottom:1px solid rgba(255,255,255,.06);
+      display:flex;align-items:center;justify-content:space-between;padding:0 24px;}
+    .logo{font-size:20px;font-weight:600;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .back-btn{background:none;border:none;font-size:14px;cursor:pointer;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.03);transition:var(--transition)}
+    main{height:calc(100vh - 60px);display:flex;gap:16px;padding:16px;}
+    aside{width:320px;background:var(--bg3);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+    aside h3{font-size:18px;font-weight:600;margin-bottom:8px;color:var(--text)}
+    label{font-size:14px;color:var(--text2);display:block}
+    input,select{width:100%;padding:8px 10px;margin-top:6px;border:1px solid #333;border-radius:8px;background:#171717;color:var(--text)}
+    .btn-accent{width:100%;padding:10px;border:none;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#000;font-weight:700;cursor:pointer;margin-top:8px;transition:all .18s}
+    .btn-secondary{width:100%;padding:10px;border:none;border-radius:8px;background:#3b3b3b;color:#fff;cursor:pointer;margin-top:6px;transition:all .18s}
+    .canvas-zone{flex:1;background:#000;border-radius:var(--radius);position:relative;overflow:hidden;display:flex;flex-direction:column}
+    #canvas-container{flex:1;min-height:420px;width:100%}
+    .controls-3d{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(0,0,0,.45);padding:8px;border-radius:12px;backdrop-filter:blur(6px)}
+    .control-btn{background:none;border:none;color:rgba(255,255,255,.9);font-size:16px;cursor:pointer;padding:8px;border-radius:8px;transition:var(--transition)}
+    .control-btn:hover{background:linear-gradient(90deg,#12e6e9,#5fb7ff);color:#001;transform:translateY(-2px)}
+    .control-btn.active{box-shadow:0 6px 18px rgba(0,0,0,.5);outline:2px solid rgba(255,255,255,.04)}
+    .right-panel{width:320px;background:var(--bg3);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+    .chart-box{flex:1;background:#171717;border-radius:8px;padding:12px;min-height:120px}
+    #velocityChart,#energyChart,#angleChart{max-height:150px;width:100%}
+    .action-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.06);background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));cursor:pointer;transition:all .18s}
+    .action-btn:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,.6);background:linear-gradient(90deg,#12e6e9,#5fb7ff);color:#001}
+    .action-btn.rec{background:linear-gradient(90deg,#ff6b6b,#ff3b3b);color:#fff}
+    .small{font-size:13px;color:var(--text2)}
+    .slider-row{display:flex;align-items:center;gap:12px}
+    @media (max-width:1100px){aside,.right-panel{display:none}main{padding:12px}}
+  </style>
+</head>
+<body>
+<header class="top-bar">
+  <div style="display:flex;gap:12px;align-items:center">
+    <button class="back-btn"><i class="fa fa-arrow-left"></i> Retour</button>
+    <div class="logo"><i class="fa-solid fa-atom"></i> EduLAB</div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <button class="back-btn" id="helpBtn"><i class="fa fa-question"></i></button>
+    <button class="back-btn" id="themeBtn"><i class="fa fa-moon"></i></button>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <h3>Paramètres & Scénarios</h3>
+
+    <label>Scénario
+      <select id="simulationType">
+        <option value="torsion" selected>Torsion / Flexion</option>
+        <option value="inclined">Plan incliné</option>
+        <option value="pendulum">Pendule</option>
+      </select>
+    </label>
+
+    <label>Objet 3D
+      <select id="objectType">
+        <option value="bar_fer" selected>Barre - Fer</option>
+        <option value="bar_caoutchouc">Barre - Caoutchouc</option>
+        <option value="cube_aluminium">Cube - Aluminium</option>
+        <option value="fluid_eau">Volume - Eau</option>
+        <option value="gas_air">Nuage - Air</option>
+      </select>
+    </label>
+
+    <label>Matière (affecte propriétés)
+      <select id="materialType">
+        <option value="fer" selected>Fer</option>
+        <option value="aluminium">Aluminium</option>
+        <option value="caoutchouc">Caoutchouc</option>
+        <option value="eau">Eau</option>
+        <option value="air">Air</option>
+      </select>
+    </label>
+
+    <label>Masse (kg)<input id="mass" type="number" value="20" min="0.01" step="0.01"></label>
+    <label>Gravité (m/s²)<input id="gravity" type="number" value="9.81" step="0.01"></label>
+
+    <h3>Couple (N·m)</h3>
+    <div class="slider-row">
+      <input id="torqueSlider" type="range" min="-500" max="500" step="1" value="0" style="flex:1">
+      <div class="small" id="torqueVal">0</div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button id="launchBtn" class="btn-accent">Lancer</button>
+      <button id="pauseBtn" class="btn-secondary action-btn">Pause</button>
+      <button id="resetBtn" class="btn-secondary action-btn">Reset</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="snapshotBtn" class="btn-secondary action-btn">📸 Snapshot</button>
+      <button id="recordBtn" class="btn-secondary action-btn">⏺️ Enregistrer</button>
+    </div>
+
+    <h3 style="margin-top:12px">Outils</h3>
+    <label style="display:flex;align-items:center;gap:8px"><input id="showRuler" type="checkbox"> Montrer règle / grille</label>
+    <label style="display:flex;align-items:center;gap:8px"><input id="showVelVec" type="checkbox" checked> Vecteur vitesse</label>
+    <label style="display:flex;align-items:center;gap:8px"><input id="showForceVec" type="checkbox" checked> Vecteur force</label>
+    <label style="display:flex;align-items:center;gap:8px"><input id="autoPauseEnd" type="checkbox"> Pause auto fin de simulation</label>
+
+    <h3 style="margin-top:12px">Mesures</h3>
+    <div class="small">Position: <span id="readPos">—</span></div>
+    <div class="small">Vitesse angulaire: <span id="readVel">0.000000</span> rad/s</div>
+    <div class="small">Énergie mécanique: <span id="readEnergy">0.000000</span> J</div>
+    <div class="small">Angle (torsion): <span id="readAngle">0.000000</span> rad</div>
+
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button id="savePresetBtn" class="btn-secondary">Sauvegarder preset</button>
+      <button id="loadPresetBtn" class="btn-secondary">Charger preset</button>
+    </div>
+  </aside>
+
+  <div class="canvas-zone">
+    <div id="canvas-container"></div>
+
+    <!-- Controls 3D (original place) -->
+    <div class="controls-3d" id="controls3d">
+      <button class="control-btn" id="autoRotateBtn" title="Auto-rotation">🔄</button>
+      <button class="control-btn" id="zoomInBtn" title="Zoom in">🔍+</button>
+      <button class="control-btn" id="zoomOutBtn" title="Zoom out">🔍-</button>
+      <button class="control-btn" id="resetViewBtn" title="Reset view">🏠</button>
+      <button class="control-btn" id="toggleVectorsBtn" title="Basculer vecteurs">🧭</button>
+      <button class="control-btn" id="snapshotBtn2" title="Snapshot">📸</button>
+      <button class="control-btn" id="recordBtn2" title="Record">⏺️</button>
+      <button class="control-btn" id="pauseBtn3" title="Pause">⏸️</button>
+      <button class="control-btn" id="resetBtn3" title="Reset">🔁</button>
+    </div>
+  </div>
+
+  <aside class="right-panel">
+    <h3>Résultats & Graphiques</h3>
+    <div class="chart-box"><canvas id="velocityChart"></canvas></div>
+    <div class="chart-box"><canvas id="energyChart"></canvas></div>
+    <div class="chart-box"><canvas id="angleChart"></canvas></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="exportBtn" class="btn-accent">Export CSV</button>
+      <button id="clearLogBtn" class="btn-secondary">Clear Log</button>
+    </div>
+  </aside>
+</main>
+
+<!-- libs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+/* ====================== Materials (properties) ====================== */
+const materials = {
+  fer: { density:7850, young:2.1e11, poisson:0.29, color:0xaaaaaa, type:'solid' },
+  aluminium: { density:2700, young:6.9e10, poisson:0.33, color:0xc0c0c0, type:'solid' },
+  caoutchouc: { density:1100, young:0.01e9, poisson:0.49, color:0x223322, type:'solid' },
+  eau: { density:1000, viscosity:1.0, color:0x2040ff, type:'liquid' },
+  air: { density:1.225, viscosity:0.018, color:0x99ccff, type:'gas' }
+};
+
+/* ====================== Globals ====================== */
+let scene, camera, renderer, controls;
+let objects = {};
+let isRunning = false, simTime = 0, simSpeed = 1;
+let chartV, chartE, chartA;
+let simulationData = [];
+let logs = [];
+
+/* Rotational state */
+let rotState = { theta:0, omega:0, torque:0, damping:0.5, radius:0.2, length:6 };
+
+/* Recording */
+let mediaRecorder = null, recordedChunks = [];
+
+/* ================ Init ================ */
+window.addEventListener('load', ()=>{
+  initThree();
+  initCharts();
+  wireUI();
+  animate();
+});
+
+/* ================ THREE init ================ */
+function initThree(){
+  const container = document.getElementById('canvas-container');
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x121212);
+  camera = new THREE.PerspectiveCamera(60, container.clientWidth/container.clientHeight, 0.1, 2000);
+  camera.position.set(0,6,10);
+
+  renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(window.devicePixelRatio || 1);
+  renderer.shadowMap.enabled = true;
+  container.appendChild(renderer.domElement);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  const ambient = new THREE.AmbientLight(0xffffff,0.45); scene.add(ambient);
+  const dir = new THREE.DirectionalLight(0xffffff,0.9); dir.position.set(5,10,5); dir.castShadow=true; scene.add(dir);
+
+  const grid = new THREE.GridHelper(40,40,0x222222,0x222222); scene.add(grid); objects.grid = grid;
+
+  // support base at left
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6), new THREE.MeshStandardMaterial({color:0x333333}));
+  base.position.set(-3,2,0); scene.add(base); objects.base = base;
+
+  // placeholder object (dynamically loaded)
+  objects.current = null;
+
+  // arrows built as real meshes for pulsation control
+  objects.vel = makeArrowMesh(0x00ffff); scene.add(objects.vel); objects.vel.visible=false;
+  objects.force = makeArrowMesh(0xff4444); scene.add(objects.force); objects.force.visible=false;
+}
+
+/* build arrow (shaft+cône) so we can animate emissive intensity */
+function makeArrowMesh(color){
+  const group = new THREE.Group();
+  const shaft = new THREE.CylinderGeometry(0.02,0.02,1,8);
+  const shaftM = new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity:0.0, roughness:0.4, metalness:0.2 });
+  const shaftMesh = new THREE.Mesh(shaft, shaftM);
+  shaftMesh.rotation.z = Math.PI/2;
+  shaftMesh.position.x = 0.5;
+  group.add(shaftMesh);
+  const cone = new THREE.ConeGeometry(0.06,0.18,10);
+  const coneM = new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity:0.0, roughness:0.4, metalness:0.2 });
+  const coneMesh = new THREE.Mesh(cone, coneM);
+  coneMesh.rotation.z = Math.PI/2;
+  coneMesh.position.x = 1.05;
+  group.add(coneMesh);
+  group.userData = { shaft: shaftMesh, cone: coneMesh, matS: shaftM, matC: coneM };
+  return group;
+}
+
+/* load object dynamically (only one in scene) */
+function loadObject(type){
+  if(objects.current){ scene.remove(objects.current); objects.current.geometry && objects.current.geometry.dispose(); objects.current.material && objects.current.material.dispose(); objects.current = null; }
+  let mesh;
+  if(type === 'bar_fer' || type === 'bar_caoutchouc'){
+    // cylinder representing bar, pivot at left -> translate geometry
+    const g = new THREE.CylinderGeometry(rotState.radius, rotState.radius, rotState.length, 48, 1, true);
+    g.translate(rotState.length/2, 0, 0);
+    const mat = new THREE.MeshStandardMaterial({ color: (type==='bar_fer'?0xaaaaaa:0x223322), metalness:0.2, roughness:0.4 });
+    mesh = new THREE.Mesh(g, mat);
+    mesh.castShadow = true;
+    mesh.position.set(-3,2,0);
+    scene.add(mesh); objects.current = mesh;
+  } else if(type === 'cube_aluminium'){
+    const g = new THREE.BoxGeometry(1.2,1.2,1.2);
+    const mat = new THREE.MeshStandardMaterial({ color:0xc0c0c0, metalness:0.4, roughness:0.3 });
+    mesh = new THREE.Mesh(g, mat); mesh.position.set(0,2,0); scene.add(mesh); objects.current = mesh;
+  } else if(type === 'fluid_eau'){
+    const g = new THREE.BoxGeometry(2.0,2.0,2.0);
+    const mat = new THREE.MeshPhongMaterial({ color:0x1f6fff, transparent:true, opacity:0.18 });
+    mesh = new THREE.Mesh(g, mat); mesh.position.set(2.5,2,0); scene.add(mesh); objects.current = mesh;
+  } else if(type === 'gas_air'){
+    const g = new THREE.SphereGeometry(1.0, 24, 24);
+    const mat = new THREE.MeshPhongMaterial({ color:0x88ccff, transparent:true, opacity:0.08 });
+    mesh = new THREE.Mesh(g, mat); mesh.position.set(2.5,2,0); scene.add(mesh); objects.current = mesh;
+  }
+  // set bar if bar-type to be rotatable about left pivot
+  // for non-bar objects, we still allow some rotation/interaction via OrbitControls
+  updateMaterialVisual();
+}
+
+/* ================ Charts ================ */
+function initCharts(){
+  chartV = new Chart(document.getElementById('velocityChart').getContext('2d'), { type:'line', data:{ labels:[], datasets:[{ label:'Omega (rad/s)', data:[], borderWidth:2, tension:0.3 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} } } });
+  chartE = new Chart(document.getElementById('energyChart').getContext('2d'), { type:'line', data:{ labels:[], datasets:[{ label:'Energy (J)', data:[], borderWidth:2, tension:0.3 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} } } });
+  chartA = new Chart(document.getElementById('angleChart').getContext('2d'), { type:'line', data:{ labels:[], datasets:[{ label:'Angle (rad)', data:[], borderWidth:2, tension:0.3 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} } } });
+}
+
+/* ================ UI wiring ================ */
+function wireUI(){
+  document.getElementById('objectType').addEventListener('change', (e)=>{ loadObject(e.target.value); });
+  document.getElementById('materialType').addEventListener('change', updateMaterialVisual);
+  document.getElementById('torqueSlider').addEventListener('input', (e)=>{ rotState.torque = parseFloat(e.target.value); document.getElementById('torqueVal').textContent = e.target.value; });
+  document.getElementById('launchBtn').addEventListener('click', ()=>{ if(!objects.current) loadObject(document.getElementById('objectType').value); isRunning=true; simTime=0; simulationData=[]; lastTick=performance.now(); runLoop(); });
+  document.getElementById('pauseBtn').addEventListener('click', togglePause);
+  document.getElementById('pauseBtn3').addEventListener('click', togglePause);
+  document.getElementById('pauseBtn2') && document.getElementById('pauseBtn2').addEventListener('click', togglePause);
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+  document.getElementById('resetBtn3').addEventListener('click', resetAll);
+  document.getElementById('recordBtn').addEventListener('click', ()=>{ toggleRecord(document.getElementById('recordBtn')); });
+  document.getElementById('recordBtn2').addEventListener('click', ()=>{ toggleRecord(document.getElementById('recordBtn2')); });
+  document.getElementById('snapshotBtn').addEventListener('click', takeSnapshot);
+  document.getElementById('snapshotBtn2').addEventListener('click', takeSnapshot);
+  document.getElementById('showRuler').addEventListener('change', (e)=>{ objects.grid.visible = e.target.checked; });
+  document.getElementById('showVelVec').addEventListener('change', (e)=>{ objects.vel.visible = e.target.checked; });
+  document.getElementById('showForceVec').addEventListener('change', (e)=>{ objects.force.visible = e.target.checked; });
+
+  // control 3D buttons
+  document.getElementById('autoRotateBtn').addEventListener('click', ()=>{ controls.autoRotate = !controls.autoRotate; document.getElementById('autoRotateBtn').classList.toggle('active', controls.autoRotate); });
+  document.getElementById('zoomInBtn').addEventListener('click', ()=>{ camera.position.multiplyScalar(0.9); });
+  document.getElementById('zoomOutBtn').addEventListener('click', ()=>{ camera.position.multiplyScalar(1.1); });
+  document.getElementById('resetViewBtn').addEventListener('click', ()=>{ camera.position.set(0,6,10); controls.reset(); });
+  document.getElementById('toggleVectorsBtn').addEventListener('click', ()=>{ const v=document.getElementById('showVelVec'); v.checked = !v.checked; objects.vel.visible = v.checked; const f=document.getElementById('showForceVec'); f.checked = !f.checked; objects.force.visible = f.checked; });
+
+  document.getElementById('playPauseBM') && document.getElementById('playPauseBM').addEventListener('click', ()=>{ togglePause(); });
+  document.getElementById('stepBM') && document.getElementById('stepBM').addEventListener('click', ()=>{ stepOnce(); });
+  document.getElementById('exportBtn').addEventListener('click', exportCSV);
+  document.getElementById('savePresetBtn').addEventListener('click', savePreset);
+  document.getElementById('loadPresetBtn').addEventListener('click', loadPreset);
+
+  // initial load of default object
+  loadObject(document.getElementById('objectType').value);
+  // default grid visibility
+  objects.grid.visible = document.getElementById('showRuler').checked;
+}
+
+/* ================ Physics helpers ================ */
+function computeInertiaAndStiffness(matKey){
+  const mat = materials[matKey] || materials.fer;
+  const r = rotState.radius;
+  const L = rotState.length;
+  const volume = Math.PI * r*r * L;
+  const density = mat.density || 1000;
+  const mass = density * volume;
+  const I = 0.5 * mass * r*r; // cylinder
+  let G = 1e6;
+  if(mat.type==='solid' && mat.young) G = mat.young / (2*(1 + (mat.poisson||0.3)));
+  const J = Math.PI * Math.pow(r,4) / 2;
+  const k = (G * J) / L;
+  return { I, k, mass, G };
+}
+
+function physicsStep(dt){
+  const matKey = document.getElementById('materialType').value;
+  const { I, k } = computeInertiaAndStiffness(matKey);
+  const T = rotState.torque;
+  const c = rotState.damping;
+  // equation: I*alpha + c*omega + k*theta = T
+  const alpha = (T - c*rotState.omega - k*rotState.theta) / (I + 1e-9);
+  rotState.omega += alpha * dt;
+  rotState.theta += rotState.omega * dt;
+  // numerical damping for stability
+  rotState.omega *= 0.999;
+  // apply rotation to bar objects specifically
+  if(objects.current && (document.getElementById('objectType').value.startsWith('bar'))){
+    // objects.current geometry was translated so we rotate around its local X
+    objects.current.rotation.x = rotState.theta;
+  } else if(objects.current){
+    // for non-bar: small twist/tilt for visualization
+    objects.current.rotation.z = Math.sin(rotState.theta)*0.02;
+  }
+
+  // arrows
+  updateArrows(dt);
+
+  // energy: rotational + elastic
+  const energy = 0.5 * I * rotState.omega * rotState.omega + 0.5 * k * rotState.theta * rotState.theta;
+  recordPoint(simTime, rotState.omega, energy, rotState.theta);
+  updateReadouts({x:-3+rotState.length, y:2}, Math.abs(rotState.omega), energy);
+
+  // auto-pause if requested (simple threshold)
+  if(document.getElementById('autoPauseEnd').checked){
+    if(Math.abs(rotState.omega) < 1e-6 && Math.abs(rotState.theta) < 1e-6){
+      isRunning = false; log('Auto-pause : activité terminée');
+    }
+  }
+}
+
+/* arrows pulsation animation and placement */
+function updateArrows(dt){
+  const endPos = new THREE.Vector3(-3 + rotState.length, 2, 0);
+  objects.vel.position.copy(endPos);
+  objects.force.position.copy(endPos);
+  // velocity magnitude (tangential)
+  const vmag = Math.abs(rotState.omega) * rotState.radius;
+  const velScale = Math.min(2.5, vmag * 3 + 0.2);
+  objects.vel.scale.set(velScale, velScale, velScale);
+  // direction: up/down according to sign
+  objects.vel.rotation.z = rotState.omega >= 0 ? 0 : Math.PI;
+  // force: represent torque magnitude as axial arrow along x
+  const fmag = Math.abs(rotState.torque);
+  const fScale = Math.min(2.5, fmag/50 + 0.2);
+  objects.force.scale.set(fScale, fScale, fScale);
+  objects.force.rotation.y = rotState.torque >= 0 ? 0 : Math.PI;
+
+  // pulsation/emissive effect
+  const t = performance.now() * 0.002;
+  const pulse = (Math.sin(t*3) + 1) / 2 * 0.8 + 0.2; // 0.2..1
+  if(objects.vel.userData && objects.vel.userData.matS){
+    objects.vel.userData.matS.emissiveIntensity = (document.getElementById('showVelVec').checked ? pulse : 0.0);
+    objects.vel.userData.matC.emissiveIntensity = (document.getElementById('showVelVec').checked ? pulse : 0.0);
+  } else {
+    // fallback: iterate children
+    objects.vel.children.forEach(ch => { if(ch.material){ ch.material.emissiveIntensity = (document.getElementById('showVelVec').checked ? pulse : 0.0); }});
+  }
+  objects.force.children.forEach(ch => { if(ch.material){ ch.material.emissiveIntensity = (document.getElementById('showForceVec').checked ? pulse : 0.0); }});
+}
+
+/* ================ Loop control ================ */
+let lastTick = performance.now();
+function runLoop(){
+  lastTick = performance.now();
+  loopTick();
+}
+function loopTick(now){
+  if(!isRunning) return;
+  now = now || performance.now();
+  const rawDt = (now - lastTick) / 1000;
+  const dt = Math.min(0.05, rawDt * simSpeed);
+  simTime += dt;
+  // substeps
+  const sub = Math.max(1, Math.ceil(dt / 0.01));
+  for(let i=0;i<sub;i++) physicsStep(dt / sub);
+  lastTick = now;
+  requestAnimationFrame(loopTick);
+}
+function stepOnce(){ physicsStep(1/60); }
+
+/* ================ Data & Readouts ================ */
+function recordPoint(t, omega, energy, theta){
+  if(simulationData.length && Math.abs(simulationData[simulationData.length-1].time - parseFloat(t.toFixed(2))) < 0.05) return;
+  simulationData.push({time:parseFloat(t.toFixed(2)), omega:parseFloat((omega||0).toFixed(6)), energy:parseFloat((energy||0).toFixed(6)), angle:parseFloat((theta||0).toFixed(6))});
+  chartV.data.labels.push(t.toFixed(2)); chartV.data.datasets[0].data.push(omega);
+  chartE.data.labels.push(t.toFixed(2)); chartE.data.datasets[0].data.push(energy);
+  chartA.data.labels.push(t.toFixed(2)); chartA.data.datasets[0].data.push(theta);
+  if(chartV.data.labels.length > 300){ chartV.data.labels.shift(); chartV.data.datasets[0].data.shift(); chartE.data.labels.shift(); chartE.data.datasets[0].data.shift(); chartA.data.labels.shift(); chartA.data.datasets[0].data.shift(); }
+  chartV.update('none'); chartE.update('none'); chartA.update('none');
+}
+
+function updateReadouts(pos, vel, energy){
+  document.getElementById('readPos').textContent = pos && pos.x !== undefined ? `x:${pos.x.toFixed(2)}, y:${pos.y.toFixed(2)}` : '—';
+  document.getElementById('readVel').textContent = (vel||0).toFixed(6);
+  document.getElementById('readEnergy').textContent = (energy||0).toFixed(6);
+  document.getElementById('readAngle').textContent = (rotState.theta||0).toFixed(6);
+}
+
+/* ================ Snapshot & Recording ================ */
+function takeSnapshot(){
+  const data = renderer.domElement.toDataURL('image/png');
+  const a = document.createElement('a'); a.href = data; a.download = 'edulab_snapshot.png'; a.click();
+  log('Snapshot pris');
+}
+
+function toggleRecord(buttonEl){
+  if(mediaRecorder && mediaRecorder.state === 'recording'){
+    mediaRecorder.stop();
+    buttonEl.classList.remove('rec');
+    log('Enregistrement stoppé');
+    return;
+  }
+  const stream = renderer.domElement.captureStream(30);
+  mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+  recordedChunks = [];
+  mediaRecorder.ondataavailable = e=>{ if(e.data.size) recordedChunks.push(e.data); };
+  mediaRecorder.onstop = ()=>{
+    const blob = new Blob(recordedChunks, { type:'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'edulab_recording.webm'; a.click(); URL.revokeObjectURL(url);
+  };
+  mediaRecorder.start();
+  buttonEl.classList.add('rec');
+  log('Enregistrement démarré');
+}
+
+/* ================ Presets, material visual ================ */
+function savePreset(){ const p = { simulationType: document.getElementById('simulationType').value, objectType: document.getElementById('objectType').value, material:document.getElementById('materialType').value }; localStorage.setItem('edulab_preset', JSON.stringify(p)); log('Preset sauvegardé'); }
+function loadPreset(){ const p = localStorage.getItem('edulab_preset'); if(!p){ alert('Aucun preset'); return; } const o = JSON.parse(p); document.getElementById('simulationType').value=o.simulationType; document.getElementById('objectType').value=o.objectType; document.getElementById('materialType').value=o.material; loadObject(o.objectType); updateMaterialVisual(); log('Preset chargé'); }
+
+function updateMaterialVisual(){
+  const matKey = document.getElementById('materialType').value;
+  const info = materials[matKey] || materials.fer;
+  if(objects.current && objects.current.material) objects.current.material.color.setHex(info.color || 0x888888);
+  // if fluid/gas, ensure transparent mesh present
+  if(info.type === 'liquid' || info.type === 'gas'){
+    // for fluid we typically loaded an object at pos (2.5,2,0) so nothing extra necessary
+  }
+}
+
+/* ================ Reset / Pause / Utilities ================ */
+function resetAll(){ isRunning=false; simTime=0; simulationData=[]; rotState.theta=0; rotState.omega=0; rotState.torque=0; chartV.data.labels=[]; chartV.data.datasets[0].data=[]; chartE.data.labels=[]; chartE.data.datasets[0].data=[]; chartA.data.labels=[]; chartA.data.datasets[0].data=[]; [chartV,chartE,chartA].forEach(ch=>ch.update()); if(objects.current) objects.current.rotation.set(0,0,0); updateReadouts({},0,0); log('Reset'); }
+function togglePause(){ isRunning = !isRunning; log(isRunning ? 'Reprise' : 'Pause'); if(isRunning) runLoop(); }
+function stepOnce(){ stepOnce(); } // placeholder if needed
+
+function exportCSV(){
+  if(!simulationData.length){ alert('Aucune donnée'); return; }
+  let csv = 'Time,Omega,Energy,Angle\n';
+  simulationData.forEach(r => csv += `${r.time},${r.omega},${r.energy},${r.angle}\n`);
+  const blob = new Blob([csv], { type:'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'edulab_data.csv'; a.click(); URL.revokeObjectURL(url);
+  log('Export CSV');
+}
+document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+/* ================ Render loop ================ */
+function renderOnce(){ controls.update(); renderer.render(scene, camera); }
+function animate(){
+  requestAnimationFrame(animate);
+  // small fluid/objects animation if present
+  if(objects.current && document.getElementById('objectType').value === 'fluid_eau'){
+    objects.current.position.y = 2 + Math.sin(Date.now()*0.002)*0.06;
+  }
+  // arrow emissive pulsation handled in updateArrows()
+  renderOnce();
+}
+requestAnimationFrame(animate);
+
+/* ================ utilities ================ */
+function log(msg){ logs.push(`${new Date().toLocaleTimeString()} - ${msg}`); if(logs.length>200) logs.shift(); }
+window._edu = { rotState, objects, materials };
+
+/* responsive */
+window.addEventListener('resize', ()=>{ const c=document.getElementById('canvas-container'); camera.aspect = c.clientWidth / c.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(c.clientWidth, c.clientHeight); });
+
+</script>
+</body>
+</html>

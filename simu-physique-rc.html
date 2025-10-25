@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>EduLAB – Labo 3D Plein Écran (Enhanced)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root{
+      --bg:#0e0e0e;
+      --bg2:#1a1a1a;
+      --bg3:#242424;
+      --accent:#00f2fe;
+      --accent2:#4facfe;
+      --text:#f1f1f1;
+      --text2:#bbb;
+      --radius:12px;
+      --transition:.35s cubic-bezier(.25,.8,.25,1);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif;color:var(--text);}
+    html,body{height:100%;background:var(--bg);}
+    .top-bar{
+      height:60px;background:var(--bg2);border-bottom:1px solid rgba(255,255,255,.08);
+      display:flex;align-items:center;justify-content:space-between;padding:0 24px;
+    }
+    .logo{font-size:20px;font-weight:600;background:linear-gradient(90deg,var(--accent) 0%,var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .back-btn{background:none;border:none;font-size:14px;cursor:pointer;padding:8px 16px;border-radius:6px;background:rgba(255,255,255,.05);transition:var(--transition);}
+    .back-btn:hover{background:rgba(255,255,255,.1);}    
+    main{height:calc(100vh - 60px);display:flex;gap:16px;padding:16px;}
+    aside{width:320px;background:var(--bg3);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:12px;}
+    aside h3{font-size:18px;font-weight:600;margin-bottom:8px;color:var(--text);}    
+    label{font-size:14px;color:var(--text2);}    
+    input,select{width:100%;padding:8px 10px;margin-top:6px;border:1px solid #444;border-radius:8px;background:#171717;color:var(--text);}    
+    .btn-accent{width:100%;padding:10px;border:none;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#000;font-weight:700;cursor:pointer;margin-top:8px;}
+    .btn-secondary{width:100%;padding:10px;border:none;border-radius:8px;background:#444;color:#fff;cursor:pointer;margin-top:6px;}
+
+    .canvas-zone{flex:1;background:#000;border-radius:var(--radius);position:relative;overflow:hidden;display:flex;flex-direction:column;}
+    #canvas-container{flex:1;min-height:400px;width:100%;}
+    .controls-3d{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(0,0,0,.45);padding:8px;border-radius:12px;backdrop-filter:blur(6px);}    
+    .control-btn{background:none;border:none;color:rgba(255,255,255,.8);font-size:16px;cursor:pointer;padding:8px;border-radius:6px;transition:var(--transition);}    
+    .control-btn:hover{background:rgba(255,255,255,.08);color:#fff;}
+
+    .right-panel{width:320px;background:var(--bg3);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:12px;}
+    .chart-box{flex:1;background:#171717;border-radius:8px;padding:12px;}
+    #velocityChart,#energyChart{max-height:220px;width:100%;}
+
+    /* Bottom menu améliorée */
+    .bottom-menu{position:absolute;left:16px;right:16px;bottom:16px;background:linear-gradient(180deg, rgba(10,10,10,0.9), rgba(0,0,0,0.6));border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(0,0,0,.6);backdrop-filter: blur(6px);}    
+    .bm-section{display:flex;gap:8px;align-items:center;}
+    .bm-btn{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.04);padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:14px;}
+    .bm-btn:hover{background:rgba(255,255,255,.04);color:var(--text);}
+    .bm-separator{width:1px;height:34px;background:rgba(255,255,255,.04);border-radius:2px;margin:0 6px;}
+    .small{font-size:13px;color:var(--text2);}    
+
+    /* Responsive */
+    @media (max-width:1100px){aside,.right-panel{display:none;}main{padding:12px;}}
+  </style>
+</head>
+<body>
+
+<header class="top-bar">
+  <button class="back-btn" onclick="history.back()">
+    <i class="fa fa-arrow-left"></i> Retour
+  </button>
+  <div class="logo"><i class="fa-solid fa-atom"></i> Labo 3D – EduLAB</div>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <button class="back-btn" id="helpBtn"><i class="fa fa-question"></i></button>
+    <button class="back-btn" id="themeBtn"><i class="fa fa-moon"></i></button>
+  </div>
+</header>
+
+<main>
+  <!-- =========  PANNEAU GAUCHE  ========= -->
+  <aside>
+    <h3>Paramètres & Scénarios</h3>
+
+    <label>Scénario
+      <select id="simulationType">
+        <option value="pendulum">Pendule</option>
+        <option value="inclined">Plan incliné</option>
+        <option value="freefall">Chute libre</option>
+        <option value="projectile">Projectile</option>
+        <option value="spring">Ressort</option>
+        <option value="collision">Collision</option>
+      </select>
+    </label>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <label style="grid-column:1/3;">Préréglages
+        <select id="presetSelect">
+          <option value="custom">Personnalisé</option>
+          <option value="lab1">Plan incliné — faible friction</option>
+          <option value="lab2">Pendule — petit angle</option>
+          <option value="lab3">Projectile — tir horizontal</option>
+        </select>
+      </label>
+    </div>
+
+    <label>Masse (kg)<input id="mass" type="number" value="5" min="0.01" max="500" step="0.01"></label>
+    <label>Gravité (m/s²)<input id="gravity" value="9.81" min="0" max="30" step="0.01"></label>
+    <label>Hauteur (m)<input id="height" value="3" min="0" max="50" step="0.01"></label>
+    <label>Vélocité initiale (m/s)<input id="velocity" value="0" min="-200" max="200" step="0.1"></label>
+    <label>Friction μ<input id="friction" value="0.1" min="0" max="1" step="0.01"></label>
+
+    <div style="display:flex;gap:8px;">
+      <button id="launchBtn" class="btn-accent">Lancer</button>
+      <button id="pauseBtn" class="btn-secondary">Pause</button>
+      <button id="resetBtn" class="btn-secondary">Reset</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:6px;">
+      <button id="snapshotBtn" class="btn-secondary">📸 Snapshot</button>
+      <button id="recordBtn" class="btn-secondary">⏺️ Enregistrer</button>
+    </div>
+
+    <h3 style="margin-top:12px;">Outils</h3>
+    <label><input type="checkbox" id="showRuler"> Montrer règle / grille</label>
+    <label><input type="checkbox" id="showVelVec"> Vecteur vitesse</label>
+    <label><input type="checkbox" id="showForceVec"> Vecteur force</label>
+    <label><input type="checkbox" id="autoPauseEnd"> Pause auto fin de simulation</label>
+
+    <h3 style="margin-top:12px;">Mesures</h3>
+    <div class="small">Position: <span id="readPos">—</span></div>
+    <div class="small">Vitesse: <span id="readVel">—</span></div>
+    <div class="small">Énergie mécanique: <span id="readEnergy">—</span></div>
+
+    <div style="margin-top:10px;display:flex;gap:8px;">
+      <button id="savePresetBtn" class="btn-secondary">Sauvegarder preset</button>
+      <button id="loadPresetBtn" class="btn-secondary">Charger preset</button>
+    </div>
+  </aside>
+
+  <!-- =========  ZONE 3D  ========= -->
+  <div class="canvas-zone">
+    <div id="canvas-container"></div>
+
+    <!-- contrôles flottants 3D -->
+    <div class="controls-3d">
+      <button class="control-btn" id="rotateBtn" title="Auto-rotation">🔄</button>
+      <button class="control-btn" id="zoomInBtn">🔍+</button>
+      <button class="control-btn" id="zoomOutBtn">🔍-</button>
+      <button class="control-btn" id="resetViewBtn">🏠</button>
+      <div style="width:8px"></div>
+      <button class="control-btn" id="fpsBtn">⏱</button>
+    </div>
+
+    <!-- barre du bas enrichie -->
+    <div class="bottom-menu" id="bottomMenu">
+      <div class="bm-section">
+        <div class="bm-btn" id="playPauseBM">▶️ Play</div>
+        <div class="bm-btn" id="stepBM">⏭️ Step</div>
+      </div>
+
+      <div class="bm-separator"></div>
+
+      <div class="bm-section">
+        <div class="small">Vitesse simulation</div>
+        <input id="simSpeed" type="range" min="0.1" max="3" step="0.1" value="1" style="width:140px">
+      </div>
+
+      <div class="bm-separator"></div>
+
+      <div class="bm-section">
+        <div class="small">Outils:</div>
+        <div class="bm-btn" id="rulerBM">📏 Règle</div>
+        <div class="bm-btn" id="measureBM">⚖️ Mesurer</div>
+        <div class="bm-btn" id="snapBM">📸 Snapshot</div>
+      </div>
+
+      <div style="flex:1"></div>
+
+      <div class="bm-section">
+        <div class="small">Logs</div>
+        <div class="bm-btn" id="openLog">📝</div>
+        <div class="bm-btn" id="fullScreenBtn">⛶</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========  PANNEAU DROIT  ========= -->
+  <aside class="right-panel">
+    <h3>Résultats & Graphiques</h3>
+    <div class="chart-box">
+      <canvas id="velocityChart"></canvas>
+    </div>
+    <div class="chart-box">
+      <canvas id="energyChart"></canvas>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button id="exportBtn" class="btn-accent">Export CSV</button>
+      <button id="clearLogBtn" class="btn-secondary">Clear Log</button>
+    </div>
+  </aside>
+</main>
+
+<!-- =====  SCRIPTS  ===== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  /* ----------  VARIABLES  ---------- */
+  let scene, camera, renderer, controls;
+  let objects = {};
+  let isRunning = false;
+  let chartV = null, chartE = null;
+  let simulationData = [];
+  let simTime = 0;
+  let simSpeed = 1;
+  let logs = [];
+
+  window.addEventListener('load', () => {
+    initThreeJS();
+    initCharts();
+    setupEventListeners();
+    animate();
+  });
+
+  /* ----------  INITIALISATION THREE.JS  ---------- */
+  function initThreeJS() {
+    const container = document.getElementById('canvas-container');
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x121212);
+    camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 2000);
+    camera.position.set(0, 6, 10);
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+    const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir.position.set(5, 10, 5);
+    dir.castShadow = true;
+    scene.add(dir);
+
+    const grid = new THREE.GridHelper(40, 40, 0x222222, 0x222222);
+    scene.add(grid);
+
+    // objets de démonstration (balles, plan)
+    const ballG = new THREE.SphereGeometry(0.35, 32, 32);
+    const ballM = new THREE.MeshStandardMaterial({ color: 0x66ccff, metalness:0.1, roughness:0.4 });
+    const ball = new THREE.Mesh(ballG, ballM);
+    ball.castShadow = true; ball.position.set(-3, 3, 0);
+    scene.add(ball); objects.ball = ball;
+
+    const planeG = new THREE.BoxGeometry(6, 0.12, 2);
+    const planeM = new THREE.MeshStandardMaterial({ color: 0x888888, roughness:0.8 });
+    const plane = new THREE.Mesh(planeG, planeM);
+    plane.receiveShadow = true; plane.position.set(0, 0, 0); plane.rotation.z = -Math.PI/6;
+    scene.add(plane); objects.plane = plane;
+
+    // vecteurs (visible selon option)
+    objects.velArrow = null; objects.forceArrow = null;
+  }
+
+  /* ----------  CHARTS  ---------- */
+  function initCharts() {
+    const ctxV = document.getElementById('velocityChart').getContext('2d');
+    chartV = new Chart(ctxV, { type:'line', data:{ labels:[], datasets:[{ label:'Vitesse (m/s)', data:[], borderWidth:2, tension:0.3 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ color:'#bbb' } }, y:{ ticks:{ color:'#bbb' } } } } });
+
+    const ctxE = document.getElementById('energyChart').getContext('2d');
+    chartE = new Chart(ctxE, { type:'line', data:{ labels:[], datasets:[{ label:'Énergie (J)', data:[], borderWidth:2, tension:0.3 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ color:'#bbb' } }, y:{ ticks:{ color:'#bbb' } } } } });
+  }
+
+  /* ----------  ÉVÉNEMENTS UI  ---------- */
+  function setupEventListeners(){
+    document.getElementById('launchBtn').addEventListener('click', startSimulation);
+    document.getElementById('pauseBtn').addEventListener('click', () => { isRunning = false; log('Simulation pause'); });
+    document.getElementById('resetBtn').addEventListener('click', resetSimulation);
+    document.getElementById('exportBtn').addEventListener('click', exportCSV);
+    document.getElementById('rotateBtn').addEventListener('click', () => { controls.autoRotate = !controls.autoRotate; });
+    document.getElementById('zoomInBtn').addEventListener('click', () => { camera.position.multiplyScalar(0.9); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { camera.position.multiplyScalar(1.1); });
+    document.getElementById('resetViewBtn').addEventListener('click', () => { camera.position.set(0,6,10); controls.reset(); });
+
+    document.getElementById('simSpeed').addEventListener('input', (e)=>{ simSpeed = parseFloat(e.target.value); document.getElementById('playPauseBM').textContent = isRunning? '▶️ Play x'+simSpeed :'▶️ Play x'+simSpeed; });
+    document.getElementById('snapshotBtn').addEventListener('click', takeSnapshot);
+    document.getElementById('snapBM').addEventListener('click', takeSnapshot);
+    document.getElementById('recordBtn').addEventListener('click', toggleRecording);
+    document.getElementById('presetSelect').addEventListener('change', applyPreset);
+    document.getElementById('showRuler').addEventListener('change', toggleRuler);
+    document.getElementById('showVelVec').addEventListener('change', toggleVelVec);
+    document.getElementById('showForceVec').addEventListener('change', toggleForceVec);
+    document.getElementById('playPauseBM').addEventListener('click', ()=>{ if(isRunning){ isRunning=false; document.getElementById('playPauseBM').textContent='▶️ Play'; }else{ startSimulation(); document.getElementById('playPauseBM').textContent='⏸️ Pause'; }});
+    document.getElementById('fullScreenBtn').addEventListener('click', () => { toggleFullScreen(); });
+    document.getElementById('savePresetBtn').addEventListener('click', savePreset);
+    document.getElementById('loadPresetBtn').addEventListener('click', loadPreset);
+  }
+
+  /* ----------  SIMULATION (ex: plan incliné simple)  ---------- */
+  function startSimulation(){
+    if(isRunning) return; isRunning=true; simTime=0; simulationData=[]; log('Simulation démarrée');
+    // lire paramètres communs
+    const mass = parseFloat(document.getElementById('mass').value);
+    const gravity = parseFloat(document.getElementById('gravity').value);
+    const friction = parseFloat(document.getElementById('friction').value);
+    const v0 = parseFloat(document.getElementById('velocity').value);
+    const type = document.getElementById('simulationType').value;
+
+    // initialisation selon type
+    if(type==='inclined') runInclined(mass, gravity, friction, v0);
+    else if(type==='pendulum') runPendulum(mass, gravity);
+    else if(type==='freefall') runFreefall(mass, gravity);
+    else if(type==='projectile') runProjectile(mass, gravity, v0);
+    else if(type==='spring') runSpring(mass, gravity);
+    else if(type==='collision') runCollision(mass, gravity);
+  }
+
+  function runInclined(m,g,mu,v0){
+    // position le long d'un plan inclinée (angle fixe)
+    let pos = { x:-3, y:3, z:0 };
+    let vel = v0; let time=0; const angle = Math.PI/6;
+    objects.ball.position.set(pos.x,pos.y,pos.z);
+
+    const tick = ()=>{
+      if(!isRunning) return;
+      const dt = 0.05 * simSpeed;
+      time += dt; simTime += dt;
+      const acc = g*Math.sin(angle) - mu*g*Math.cos(angle);
+      vel += acc*dt; pos.x += vel*dt*Math.cos(angle); pos.y -= vel*dt*Math.sin(angle);
+      objects.ball.position.set(pos.x,pos.y,pos.z);
+
+      // mesures
+      const ke = 0.5 * parseFloat(document.getElementById('mass').value) * vel*vel;
+      const pe = parseFloat(document.getElementById('mass').value) * g * Math.max(pos.y,0);
+      updateReadouts(pos, vel, ke+pe);
+      recordPoint(time, vel, ke+pe);
+
+      if(pos.y <= 0.35){ if(document.getElementById('autoPauseEnd').checked) isRunning=false; log('Arrêt: contact sol'); }
+      if(isRunning) setTimeout(tick, 16);
+    };
+    tick();
+  }
+
+  function runPendulum(m,g){
+    // très simple pendule physique approximé (petit angle)
+    let L = 3; let theta = 0.6; let omega = 0; let time=0;
+    objects.ball.position.set(L*Math.sin(theta), -L*Math.cos(theta)+4, 0);
+    const tick = ()=>{
+      if(!isRunning) return; const dt = 0.02 * simSpeed; time+=dt; simTime+=dt;
+      const alpha = -(g/L)*Math.sin(theta);
+      omega += alpha*dt; theta += omega*dt;
+      const x = -2 + L*Math.sin(theta);
+      const y = 4 - L*Math.cos(theta);
+      objects.ball.position.set(x,y,0);
+      const vel = Math.abs(omega*L);
+      const ke = 0.5*m*vel*vel; const pe = m*g*(y);
+      updateReadouts({x,y}, vel, ke+pe);
+      recordPoint(time, vel, ke+pe);
+      if(isRunning) setTimeout(tick, 16);
+    };
+    tick();
+  }
+
+  function runFreefall(m,g){
+    let posY = parseFloat(document.getElementById('height').value)+2; let vel = parseFloat(document.getElementById('velocity').value); let time=0;
+    objects.ball.position.set(0,posY,0);
+    const tick=()=>{
+      if(!isRunning) return; const dt = 0.02 * simSpeed; time+=dt; simTime+=dt;
+      vel += g*dt; posY -= vel*dt;
+      objects.ball.position.set(0,posY,0);
+      const ke = 0.5*m*vel*vel; const pe = m*g*Math.max(posY,0);
+      updateReadouts({x:0,y:posY}, vel, ke+pe);
+      recordPoint(time, vel, ke+pe);
+      if(posY<=0.35){ if(document.getElementById('autoPauseEnd').checked) isRunning=false; log('Arrêt: contact sol'); }
+      if(isRunning) setTimeout(tick,16);
+    };
+    tick();
+  }
+
+  function runProjectile(m,g,v0){
+    const angle = Math.PI/6; let vx = v0*Math.cos(angle), vy = v0*Math.sin(angle); let x=0,y=2; let time=0;
+    objects.ball.position.set(x,y,0);
+    const tick=()=>{
+      if(!isRunning) return; const dt = 0.02*simSpeed; time+=dt; simTime+=dt;
+      vy -= g*dt; x += vx*dt; y += vy*dt;
+      objects.ball.position.set(x,y,0);
+      const vel = Math.sqrt(vx*vx+vy*vy); const ke=0.5*m*vel*vel; const pe = m*g*Math.max(y,0);
+      updateReadouts({x,y}, vel, ke+pe); recordPoint(time, vel, ke+pe);
+      if(y<=0.35){ if(document.getElementById('autoPauseEnd').checked) isRunning=false; log('Projectile: contact sol'); }
+      if(isRunning) setTimeout(tick,16);
+    };
+    tick();
+  }
+
+  function runSpring(m,g){
+    // oscillateur simple
+    let k = 10; let x = 0.6; let v = 0; let time=0; const anchorY=3;
+    objects.ball.position.set(x,anchorY,0);
+    const tick=()=>{
+      if(!isRunning) return; const dt = 0.02*simSpeed; time+=dt; simTime+=dt;
+      const a = - (k/m) * x - 0.1*v; v += a*dt; x += v*dt;
+      objects.ball.position.set(x,anchorY,0);
+      const vel = Math.abs(v); const ke = 0.5*m*v*v; const pe = 0.5*k*x*x;
+      updateReadouts({x, y:anchorY}, vel, ke+pe); recordPoint(time, vel, ke+pe);
+      if(isRunning) setTimeout(tick,16);
+    };
+    tick();
+  }
+
+  function runCollision(m,g){
+    // collision élastique approximée entre deux billes
+    let a = {x:-2,y:1,v:2}, b={x:1,y:1,v:-1}; let time=0;
+    const tick=()=>{
+      if(!isRunning) return; const dt = 0.02*simSpeed; time+=dt; simTime+=dt;
+      a.x += a.v*dt; b.x += b.v*dt;
+      // detection collision simple
+      if(Math.abs(a.x - b.x) < 0.4){ const tmp=a.v; a.v=b.v; b.v=tmp; log('Collision detectée'); }
+      objects.ball.position.set(a.x, a.y, 0);
+      // second ball temporary visual
+      if(!objects.ball2){ const g2 = new THREE.SphereGeometry(0.35,32,32); const m2 = new THREE.MeshStandardMaterial({color:0xff6666}); const b2 = new THREE.Mesh(g2,m2); b2.position.set(b.x,b.y,0); scene.add(b2); objects.ball2=b2; }
+      objects.ball2.position.set(b.x,b.y,0);
+      const vel = Math.abs(a.v); recordPoint(time, vel, 0); updateReadouts({x:a.x,y:a.y}, vel, 0);
+      if(isRunning) setTimeout(tick,16);
+    };
+    tick();
+  }
+
+  /* ----------  UTILITAIRES  ---------- */
+  function updateReadouts(pos, vel, energy){
+    document.getElementById('readPos').textContent = (pos.x!==undefined)? `x:${pos.x.toFixed(2)}, y:${pos.y.toFixed(2)}` : '—';
+    document.getElementById('readVel').textContent = `${(vel||0).toFixed(2)} m/s`;
+    document.getElementById('readEnergy').textContent = `${(energy||0).toFixed(2)} J`;
+  }
+
+  function recordPoint(t, v, e){
+    simulationData.push({time:parseFloat(t.toFixed(2)), velocity:parseFloat(v.toFixed(3)), energy:parseFloat((e||0).toFixed(3))});
+    // chart
+    chartV.data.labels.push(t.toFixed(2)); chartV.data.datasets[0].data.push(v);
+    chartE.data.labels.push(t.toFixed(2)); chartE.data.datasets[0].data.push(e);
+    if(chartV.data.labels.length>100){ chartV.data.labels.shift(); chartV.data.datasets[0].data.shift(); chartE.data.labels.shift(); chartE.data.datasets[0].data.shift(); }
+    chartV.update('none'); chartE.update('none');
+  }
+
+  function resetSimulation(){
+    isRunning=false; simTime=0; simulationData=[]; chartV.data.labels=[]; chartV.data.datasets[0].data=[]; chartE.data.labels=[]; chartE.data.datasets[0].data=[]; chartV.update(); chartE.update();
+    // reset positions
+    objects.ball.position.set(-3,3,0);
+    if(objects.ball2) { scene.remove(objects.ball2); objects.ball2=null; }
+    updateReadouts({},0,0);
+    log('Simulation réinitialisée');
+  }
+
+  function exportCSV(){
+    if(!simulationData.length){ alert('Aucune donnée'); return; }
+    let csv='Time (s),Velocity (m/s),Energy (J)\n'; simulationData.forEach(p=> csv+=`${p.time},${p.velocity},${p.energy}\n`);
+    const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='simulation_data.csv'; a.click(); URL.revokeObjectURL(url);
+    log('Export CSV');
+  }
+
+  function takeSnapshot(){
+    const imgData = renderer.domElement.toDataURL('image/png'); const a = document.createElement('a'); a.href=imgData; a.download='snapshot.png'; a.click(); log('Snapshot pris');
+  }
+
+  let mediaRecorder = null; let recordChunks = [];
+  function toggleRecording(){
+    if(mediaRecorder && mediaRecorder.state==='recording'){ mediaRecorder.stop(); document.getElementById('recordBtn').textContent='⏺️ Enregistrer'; log('Enregistrement stoppé'); return; }
+    // commence enregistrement du canvas (simple)
+    const stream = renderer.domElement.captureStream(30);
+    mediaRecorder = new MediaRecorder(stream, {mimeType:'video/webm'});
+    recordChunks = [];
+    mediaRecorder.ondataavailable = e=>{ if(e.data.size) recordChunks.push(e.data); };
+    mediaRecorder.onstop = ()=>{ const blob = new Blob(recordChunks, {type:'video/webm'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='recording.webm'; a.click(); URL.revokeObjectURL(url); };
+    mediaRecorder.start(); document.getElementById('recordBtn').textContent='⏹️ Stop'; log('Enregistrement démarré');
+  }
+
+  function toggleRuler(e){ document.getElementById('showRuler').checked = e.target.checked; /* implémenter affichage grille avancée */ }
+  function toggleVelVec(e){ /* créer ou supprimer arrow helper */ }
+  function toggleForceVec(e){ /* idem */ }
+
+  function applyPreset(){ const p = document.getElementById('presetSelect').value; if(p==='lab1'){ document.getElementById('simulationType').value='inclined'; document.getElementById('friction').value='0.02'; document.getElementById('mass').value='2'; } else if(p==='lab2'){ document.getElementById('simulationType').value='pendulum'; document.getElementById('mass').value='1'; } else if(p==='lab3'){ document.getElementById('simulationType').value='projectile'; document.getElementById('velocity').value='10'; } }
+
+  function savePreset(){ const preset = {type:document.getElementById('simulationType').value, mass:document.getElementById('mass').value, gravity:document.getElementById('gravity').value, friction:document.getElementById('friction').value}; localStorage.setItem('edulab_preset', JSON.stringify(preset)); log('Preset sauvegardé'); }
+  function loadPreset(){ const p = localStorage.getItem('edulab_preset'); if(!p){ alert('Aucun preset'); return; } const obj = JSON.parse(p); document.getElementById('simulationType').value = obj.type; document.getElementById('mass').value = obj.mass; document.getElementById('gravity').value = obj.gravity; document.getElementById('friction').value = obj.friction; log('Preset chargé'); }
+
+  function log(msg){ logs.push(`${new Date().toLocaleTimeString()} - ${msg}`); if(logs.length>200) logs.shift(); }
+
+  function toggleFullScreen(){ const el = document.documentElement; if(!document.fullscreenElement) el.requestFullscreen(); else document.exitFullscreen(); }
+
+  /* ----------  ANIMATION  ---------- */
+  function animate(){ requestAnimationFrame(animate); controls.update(); renderer.render(scene,camera); }
+
+  window.addEventListener('resize', ()=>{ const container = document.getElementById('canvas-container'); camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(container.clientWidth, container.clientHeight); });
+
+</script>
+</body>
+</html>

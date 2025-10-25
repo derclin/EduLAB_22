@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Labo 3D – EduLAB</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #0e0e0e;
+      --accent: #00f2fe;
+      --accent2: #4facfe;
+      --text: #f1f1f1;
+      --text2: #bbb;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #000;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      font-size: 22px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    nav a {
+      margin-left: 20px;
+      font-size: 14px;
+      transition: color 0.3s;
+    }
+    nav a:hover {
+      color: var(--accent);
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 24px 32px 0;
+    }
+    .filter-bar select {
+      background: #1a1a1a;
+      color: var(--text);
+      border: 1px solid rgba(0, 242, 254, 0.3);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+    .scenario-card {
+      background: #1a1a1a;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 20px;
+      transition: transform 0.3s, border-color 0.3s;
+    }
+    .scenario-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+    }
+    .scenario-card h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+    .scenario-card ul {
+      list-style: disc;
+      margin-left: 16px;
+      color: var(--text2);
+      font-size: 14px;
+    }
+    .btn {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      color: #fff;
+      padding: 6px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      display: inline-block;
+      margin-top: 12px;
+      transition: transform 0.3s;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+    .grid-scenarios {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 24px;
+      padding: 40px 32px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><i class="fa-solid fa-atom"></i> EduLAB</div>
+  <nav>
+    <a href="index.html">Accueil</a>
+    <a href="bibliotheque.html">Bibliothèque</a>
+    <a href="labo-3d.html">Labo 3D</a>
+    <a href="outils.html">Outils</a>
+    <a href="compte.html">Compte</a>
+  </nav>
+</header>
+
+<section>
+  <h2 class="text-2xl font-semibold px-8 mt-6">Labo 3D</h2>
+  <p class="px-8 text-sm text-gray-300 mb-4">
+    Cet espace de simulation interactif présente plusieurs scénarios de cas pratique selon les matières et périodes.
+  </p>
+
+  <!-- Filtres -->
+  <div class="filter-bar">
+    <select id="niveauFilter" onchange="filterScenarios()">
+      <option value="">Niveau</option>
+      <option>Collège</option>
+      <option>Lycée</option>
+      <option>Université</option>
+    </select>
+
+    <select id="trimestreFilter" onchange="filterScenarios()">
+      <option value="">Trimestre</option>
+      <option>1er trimestre</option>
+      <option>2ème trimestre</option>
+      <option>3ème trimestre</option>
+    </select>
+
+    <select id="matiereFilter" onchange="filterScenarios()">
+      <option value="">Matière</option>
+      <option>Physique</option>
+      <option>Chimie</option>
+      <option>SVT</option>
+      <option>Maths</option>
+    </select>
+  </div>
+
+  <!-- Grille des scénarios -->
+  <div class="grid-scenarios" id="scenariosGrid">
+    <!-- Physique -->
+    <div class="scenario-card" data-niveau="Lycée" data-trimestre="2ème trimestre" data-matiere="Physique">
+      <h3>Circuit RC en charge/décharge</h3>
+      <ul>
+        <li>Étude de la tension aux bornes du condensateur</li>
+        <li>Constante de temps τ = RC</li>
+        <li>Visualisation graphique en temps réel</li>
+      </ul>
+      <a class="btn" href="simu-physique-rc.html">Lancer la simulation</a>
+    </div>
+
+    <div class="scenario-card" data-niveau="Lycée" data-trimestre="3ème trimestre" data-matiere="Physique">
+      <h3>Loi de Snell-Descartes</h3>
+      <ul>
+        <li>Refraction lumineuse entre deux milieux</li>
+        <li>Angle limite et réflexion totale</li>
+        <li>Variation d’indice paramétrable</li>
+      </ul>
+      <a class="btn" href="simu-physique-optique.html">Lancer la simulation</a>
+    </div>
+
+    <!-- Chimie -->
+    <div class="scenario-card" data-niveau="Lycée" data-trimestre="1er trimestre" data-matiere="Chimie">
+      <h3>Réaction acide-base</h3>
+      <ul>
+        <li>Suivi pH en temps réel</li>
+        <li>Courbe de titrage</li>
+        <li>Indicateurs colorés</li>
+      </ul>
+      <a class="btn" href="#">Ouvrir (bientôt)</a>
+    </div>
+
+    <!-- SVT -->
+    <div class="scenario-card" data-niveau="Collège" data-trimestre="2ème trimestre" data-matiere="SVT">
+      <h3>Circulation sanguine</h3>
+      <ul>
+        <li>Modèle 3D du cœur</li>
+        <li>Simulation du flux sanguin</li>
+        <li>Zoom sur les valves</li>
+      </ul>
+      <a class="btn" href="#">Ouvrir (bientôt)</a>
+    </div>
+
+    <!-- Maths -->
+    <div class="scenario-card" data-niveau="Université" data-trimestre="3ème trimestre" data-matiere="Maths">
+      <h3>Suites réelles et limites</h3>
+      <ul>
+        <li>Représentation graphique</li>
+        <li>Paramètre de convergence</li>
+        <li>Tableau de valeurs dynamique</li>
+      </ul>
+      <a class="btn" href="#">Ouvrir (bientôt)</a>
+    </div>
+  </div>
+</section>
+
+<script>
+function filterScenarios() {
+  const niveau = document.getElementById('niveauFilter').value;
+  const trimestre = document.getElementById('trimestreFilter').value;
+  const matiere = document.getElementById('matiereFilter').value;
+  const cards = document.querySelectorAll('.scenario-card');
+
+  cards.forEach(card => {
+    const matchesNiveau = !niveau || card.dataset.niveau === niveau;
+    const matchesTrimestre = !trimestre || card.dataset.trimestre === trimestre;
+    const matchesMatiere = !matiere || card.dataset.matiere === matiere;
+
+    if (matchesNiveau && matchesTrimestre && matchesMatiere) {
+      card.style.display = 'block';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
+</script>
+
+</body>
+</html>

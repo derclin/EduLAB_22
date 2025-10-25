@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>EduLAB – Accueil</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Simulations 3D interactives et cours intelligents pour enseignants & élèves.">
+  <meta name="theme-color" content="#00f2fe">
+  <link rel="icon" href="assets/logo192.png">
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+  <style>
+    :root{
+      --bg:#0e0e0e;--bg2:#1a1a1a;--bg3:#242424;
+      --accent:#00f2fe;--accent2:#4facfe;--text:#f1f1f1;--text2:#bbb;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif;color:var(--text)}
+    body{background:var(--bg);overflow-x:hidden}
+    a{text-decoration:none}
+    header{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:18px 32px;background:rgba(0,0,0,.8);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,242,254,.1)}
+    .logo{font-size:22px;font-weight:600;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    nav{display:flex;gap:24px}
+    nav a{font-size:14px;transition:color .3s}
+    nav a:hover{color:var(--accent)}
+    .hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:100px 20px 60px;position:relative;background:radial-gradient(circle at top,var(--bg2),var(--bg) 80%)}
+    .vanta-canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1}
+    .hero-content{position:relative;z-index:2}
+    .hero h1{font-size:clamp(2.2rem,5vw,3.5rem);margin-bottom:1rem;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .hero p{font-size:clamp(1rem,2vw,1.25rem);color:var(--text2);max-width:680px;margin:0 auto 2rem}
+    .btn{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;padding:.65rem 1.5rem;border-radius:25px;font-size:13px;font-weight:500;display:inline-block;transition:transform .3s}
+    .btn:hover{transform:translateY(-2px)}
+    section{max-width:1200px;margin:auto;padding:60px 20px}
+    h2{text-align:center;margin-bottom:2rem;font-size:2rem;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
+    .card{background:rgba(36,36,36,.8);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:12px;transition:transform .3s;border:1px solid rgba(255,255,255,.06)}
+    .card:hover{transform:translateY(-5px);border-color:var(--accent)}
+    .card-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent),var(--accent2));margin-bottom:8px}
+    footer{text-align:center;padding:30px 20px;font-size:13px;color:var(--text2)}
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo"><i class="fa-solid fa-atom"></i> EduLAB</div>
+  <nav>
+    <a href="index.html"><i class="fa fa-home"></i> Accueil</a>
+    <a href="bibliotheque.html"><i class="fa fa-book"></i> Bibliothèque</a>
+    <a href="labo-3d.html"><i class="fa fa-flask"></i> Labo 3D</a>
+    <a href="outils.html"><i class="fa fa-wrench"></i> Outils</a>
+    <a href="compte.html"><i class="fa fa-user"></i> Compte</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div id="vanta" class="vanta-canvas"></div>
+  <div class="hero-content">
+    <h1>Bienvenue dans EduLAB</h1>
+    <p>Simulations 3D interactives, fiches pédagogiques et outils intelligents pour enseignants & élèves.</p>
+    <a class="btn" href="bibliotheque.html">Explorer les cours</a>
+  </div>
+</section>
+
+<section>
+  <h2>À la une</h2>
+  <div class="cards-grid">
+    <div class="card">
+      <div class="card-icon"><i class="fa fa-square-root-variable"></i></div>
+      <h3>Équations 2nd degré</h3>
+      <p>Niveau Lycée – Maths</p>
+      <a class="btn" href="bibliotheque.html#maths">Voir</a>
+    </div>
+    <div class="card">
+      <div class="card-icon"><i class="fa fa-atom"></i></div>
+      <h3>Électro-cinétique 3D</h3>
+      <p>Niveau Lycée – Physique</p>
+      <a class="btn" href="labo-3d.html">Lancer</a>
+    </div>
+    <div class="card">
+      <div class="card-icon"><i class="fa fa-dna"></i></div>
+      <h3>ADN & ARN</h3>
+      <p>Niveau Lycée – SVT</p>
+      <a class="btn" href="bibliotheque.html#svt">Découvrir</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 EduLAB – <a href="cgu.html">CGU</a> – <a href="#">Politique de confidentialité</a></p>
+</footer>
+
+<script>
+VANTA.NET({el:"#vanta",mouseControls:!0,touchControls:!0,minHeight:200,minWidth:200,scale:1,scaleMobile:1,color:0x00f2fe,backgroundColor:0x0e0e0e,points:8,maxDistance:25,spacing:18});
+navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
